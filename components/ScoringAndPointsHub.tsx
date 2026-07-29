@@ -70,6 +70,47 @@ const ScoringAndPointsHub: React.FC<Props> = ({ analysis, onAnalyzeRequest, init
 
   const activePoints = selectedSyndrome ? [...(selectedSyndrome.points || []), ...manualPoints] : [];
 
+  const exportToCSV = () => {
+    if (!selectedSyndrome) return;
+    
+    const rows = [];
+    rows.push(['TCM PRO - CDSS Auto-Rx Export']);
+    rows.push(['']);
+    if (patientContext) {
+      rows.push(['Pasien', patientContext.patientName || '-']);
+      rows.push(['Usia', patientContext.age || '-']);
+      rows.push(['Keluhan', patientContext.complaint || '-']);
+      rows.push(['']);
+    }
+    
+    rows.push(['Sindrom Utama', selectedSyndrome.syndrome.name_id]);
+    rows.push(['Skor Keyakinan', `${Math.round(selectedSyndrome.score)}%`]);
+    rows.push(['']);
+    
+    rows.push(['Titik Akupunktur Aktif']);
+    rows.push(['Kode', 'Peran', 'Catatan/Sumber']);
+    activePoints.forEach(p => {
+      rows.push([p.code, p.role || '-', p.note || '-']);
+    });
+    
+    if (selectedSyndrome.herbal_recommendation) {
+      rows.push(['']);
+      rows.push(['Rekomendasi Herbal']);
+      rows.push(['Formula', selectedSyndrome.herbal_recommendation.formula_name]);
+      rows.push(['Herbal Utama', selectedSyndrome.herbal_recommendation.chief.join(', ')]);
+    }
+
+    const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.map(cell => `"${(cell || '').toString().replace(/"/g, '""')}"`).join(",")).join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    const fileName = `Resep_${patientContext?.patientName || 'Pasien'}_${selectedSyndrome.syndrome.name_id.replace(/\s+/g, '_')}.csv`;
+    link.setAttribute("download", fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const diagnosisForModal: TcmDiagnosisResult | null = selectedSyndrome ? {
       patternId: selectedSyndrome.syndrome.name_id,
       confidence: selectedSyndrome.score / 100,
@@ -97,9 +138,9 @@ const ScoringAndPointsHub: React.FC<Props> = ({ analysis, onAnalyzeRequest, init
             <Activity className="w-5 h-5 text-tcm-primary" /> Analisis CDSS
         </h2>
         <div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-hide">
-            {analysis.length > 0 ? analysis.map((res) => (
+            {analysis.length > 0 ? analysis.map((res, i) => (
               <div 
-                key={res.syndrome.id}
+                key={`${res.syndrome.id}-${i}`}
                 onClick={() => { setSelectedSyndrome(res); setManualPoints([]); }}
                 className={`p-4 rounded-2xl cursor-pointer transition-all border ${
                   selectedSyndrome?.syndrome.id === res.syndrome.id 
@@ -130,6 +171,9 @@ const ScoringAndPointsHub: React.FC<Props> = ({ analysis, onAnalyzeRequest, init
                    <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">{selectedSyndrome.syndrome.name_en}</p>
                 </div>
                 <div className="flex gap-2">
+                   <button onClick={exportToCSV} className="px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 shadow-lg transition-all active:scale-95">
+                      <Download className="w-4 h-4" /> Download Excel/CSV
+                   </button>
                    <button onClick={() => setShowNoteModal(true)} className="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 shadow-lg transition-all active:scale-95">
                       <FileText className="w-4 h-4" /> Nota / Resep
                    </button>

@@ -1,0 +1,35 @@
+{
+  "collections": [
+    {
+      "name": "patients",
+      "description": "Store patient records",
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "patientName", "type": "string" },
+        { "name": "age", "type": "string" },
+        { "name": "sex", "type": "string" },
+        { "name": "address", "type": "string" },
+        { "name": "complaint", "type": "string" },
+        { "name": "symptoms", "type": "string" },
+        { "name": "selectedSymptoms", "type": "array" },
+        { "name": "tongue", "type": "map" },
+        { "name": "pulse", "type": "map" },
+        { "name": "diagnosis", "type": "map" },
+        { "name": "timestamp", "type": "number" },
+        { "name": "medicalHistory", "type": "string" },
+        { "name": "biomedicalDiagnosis", "type": "string" },
+        { "name": "icd10", "type": "string" }
+      ]
+    },
+    {
+      "name": "users",
+      "description": "Store user accounts",
+      "fields": [
+        { "name": "username", "type": "string" },
+        { "name": "password", "type": "string" },
+        { "name": "role", "type": "string" },
+        { "name": "createdAt", "type": "number" }
+      ]
+    }
+  ]
+}

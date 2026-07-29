@@ -6,7 +6,7 @@ import {
   Search, Trash2, User, Calendar, FileText, ChevronRight, Activity, X, RotateCcw, 
   BrainCircuit, MapPin, Stethoscope, Pill, Clipboard, TrendingUp, CheckCircle2, 
   PlusCircle, MinusCircle, AlertCircle, Clock, History, BarChart3, ShieldAlert, RefreshCw,
-  Phone, Mail
+  Phone, Mail, Download
 } from 'lucide-react';
 
 interface Props {
@@ -39,11 +39,67 @@ const PatientArchivePanel: React.FC<Props> = ({ onLoadPatient }) => {
     }
   };
 
-  const filteredPatients = patients.filter(p => 
-    p.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.complaint.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (p.biomedicalDiagnosis && p.biomedicalDiagnosis.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const filteredPatients = patients.filter(p => {
+    const searchLower = searchTerm.toLowerCase();
+    const dateStr = new Date(p.timestamp).toLocaleDateString().toLowerCase();
+    return (
+      (p.patientName && p.patientName.toLowerCase().includes(searchLower)) ||
+      (p.complaint && p.complaint.toLowerCase().includes(searchLower)) ||
+      (p.biomedicalDiagnosis && p.biomedicalDiagnosis.toLowerCase().includes(searchLower)) ||
+      dateStr.includes(searchLower)
+    );
+  });
+
+  const exportToCSV = () => {
+    if (patients.length === 0) {
+      alert("Tidak ada data pasien untuk diekspor.");
+      return;
+    }
+
+    const headers = [
+      "Tanggal",
+      "Nama Pasien",
+      "Umur",
+      "Jenis Kelamin",
+      "Alamat",
+      "Diagnosis Medis",
+      "ICD-10",
+      "Keluhan Utama",
+      "Sindrom TCM",
+      "Prinsip Terapi",
+      "Resep Klasik"
+    ];
+
+    const rows = patients.map(p => {
+      return [
+        new Date(p.timestamp).toLocaleDateString(),
+        p.patientName || 'Anonim',
+        p.age || '-',
+        p.sex || '-',
+        `"${(p.address || '').replace(/"/g, '""')}"`,
+        `"${(p.biomedicalDiagnosis || '').replace(/"/g, '""')}"`,
+        p.icd10 || '-',
+        `"${(p.complaint || '').replace(/"/g, '""')}"`,
+        p.diagnosis?.patternId || '-',
+        `"${(p.diagnosis?.treatment_principle || []).join(', ').replace(/"/g, '""')}"`,
+        `"${(p.diagnosis?.classical_prescription || '').replace(/"/g, '""')}"`
+      ];
+    });
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(r => r.join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Arsip_Pasien_TCM_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   // --- HISTORICAL ANALYSIS LOGIC ---
   const allVisits = useMemo(() => {
@@ -90,19 +146,29 @@ const PatientArchivePanel: React.FC<Props> = ({ onLoadPatient }) => {
       <div className="w-full md:w-80 border-r border-slate-800 bg-slate-900 flex flex-col shrink-0">
         <div className="p-4 border-b border-slate-800 flex justify-between items-center">
            <h2 className="text-xl font-bold text-tcm-primary">Arsip Pasien</h2>
-           <button 
-             onClick={loadPatients}
-             className={`p-2 hover:bg-slate-800 rounded-lg transition-all ${isRefreshing ? 'animate-spin text-tcm-primary' : 'text-slate-500'}`}
-           >
-             <RefreshCw className="w-4 h-4" />
-           </button>
+           <div className="flex gap-2">
+             <button 
+               onClick={exportToCSV}
+               className="p-2 hover:bg-slate-800 rounded-lg transition-all text-slate-500 hover:text-emerald-400"
+               title="Ekspor Data (CSV)"
+             >
+               <Download className="w-4 h-4" />
+             </button>
+             <button 
+               onClick={loadPatients}
+               className={`p-2 hover:bg-slate-800 rounded-lg transition-all ${isRefreshing ? 'animate-spin text-tcm-primary' : 'text-slate-500'}`}
+               title="Muat Ulang Data"
+             >
+               <RefreshCw className="w-4 h-4" />
+             </button>
+           </div>
         </div>
         <div className="p-4 border-b border-slate-800">
            <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
               <input 
                 type="text" 
-                placeholder="Cari nama / penyakit..."
+                placeholder="Cari nama, tanggal, diagnosa..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded-xl py-2 pl-9 pr-3 text-sm focus:border-tcm-primary outline-none"

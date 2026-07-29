@@ -1,20 +1,19 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Activity, MessageSquare, Stethoscope, Archive, Compass, GraduationCap, Shield, LogOut, ClipboardList, Loader2, Menu, X, Globe, User, LayoutGrid } from 'lucide-react';
+import { Send, Activity, MessageSquare, Stethoscope, Archive, Compass, GraduationCap, Shield, LogOut, ClipboardList, Loader2, Menu, X, Globe, User, LayoutGrid, BarChart3, Leaf } from 'lucide-react';
 import { Language, ChatMessage, ScoredSyndrome, UserAccount, TcmDiagnosisResult } from './types';
 import { sendMessageToGeminiStream } from './services/geminiService';
 import { analyzePatient } from './services/tcmLogic';
 import { db, DEFAULT_ADMIN } from './services/db';
 import DiagnosisCard from './components/DiagnosisCard';
 import PatientFormModal from './components/PatientFormModal';
-import WuXingVisualizerModal from './components/WuXingVisualizerModal';
 import ScoringAndPointsHub from './components/ScoringAndPointsHub';
-import WuXingMasterPanel from './components/WuXingMasterPanel';
 import LoginScreen from './components/LoginScreen';
 import UserManagementModal from './components/UserManagementModal';
 import UkomPracticePanel from './components/UkomPracticePanel';
 import PatientArchivePanel from './components/PatientArchivePanel';
-import SyndromeAtlasWindow from './components/SyndromeAtlasWindow';
+import DashboardPanel from './components/DashboardPanel';
+import HerbalFormulaBuilder from './components/HerbalFormulaBuilder';
 
 const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
@@ -22,7 +21,7 @@ const App: React.FC = () => {
     return saved ? JSON.parse(saved) : DEFAULT_ADMIN;
   });
 
-  const [activePanel, setActivePanel] = useState<'chat' | 'diagnosis' | 'wuxing' | 'ukom' | 'archive' | 'atlas'>('chat');
+  const [activePanel, setActivePanel] = useState<'chat' | 'diagnosis' | 'ukom' | 'archive' | 'dashboard' | 'herbal'>('chat');
   const [appLanguage, setAppLanguage] = useState<Language>(Language.INDONESIAN);
   
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -32,10 +31,8 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
   const [cdssResults, setCdssResults] = useState<ScoredSyndrome[]>([]);
   const [lastPatientForm, setLastPatientForm] = useState<any>(null);
-  const [selectedAtlasId, setSelectedAtlasId] = useState<string | undefined>(undefined);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -109,11 +106,6 @@ const App: React.FC = () => {
     setAppLanguage(prev => prev === Language.INDONESIAN ? Language.ENGLISH : Language.INDONESIAN);
   };
 
-  const handleAtlasSelect = (id: string) => {
-    setSelectedAtlasId(id);
-    setActivePanel('diagnosis');
-  };
-
   if (!currentUser) return <LoginScreen onLoginSuccess={setCurrentUser} />;
 
   const SidebarTab = ({ id, label, icon: Icon, activeClass }: { id: typeof activePanel, label: string, icon: any, activeClass: string }) => {
@@ -136,7 +128,6 @@ const App: React.FC = () => {
   return (
     <div className="flex h-[100dvh] bg-slate-950 text-slate-100 overflow-hidden font-sans">
       <PatientFormModal isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} onSubmit={handleFormSubmit} />
-      <WuXingVisualizerModal isOpen={isVisualizerOpen} onClose={() => setIsVisualizerOpen(false)} />
 
       {/* Sidebar */}
       <div className={`fixed inset-y-0 left-0 z-50 w-72 bg-slate-900 border-r border-slate-800 transform transition-transform duration-300 md:relative md:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
@@ -147,8 +138,8 @@ const App: React.FC = () => {
         <nav className="flex-1 p-4 space-y-3 overflow-y-auto scrollbar-hide">
            <SidebarTab id="chat" label={appLanguage === Language.ENGLISH ? "Diagnostic Chat" : "Chat Diagnosa"} icon={MessageSquare} activeClass="bg-indigo-600 shadow-indigo-900/60" />
            <SidebarTab id="diagnosis" label="CDSS Auto-Rx" icon={Stethoscope} activeClass="bg-emerald-600 shadow-emerald-900/60" />
-           <SidebarTab id="atlas" label="Atlas Sindrom" icon={LayoutGrid} activeClass="bg-amber-600 shadow-amber-900/60" />
-           <SidebarTab id="wuxing" label="Wu Xing Master" icon={Compass} activeClass="bg-rose-600 shadow-rose-900/60" />
+           <SidebarTab id="herbal" label={appLanguage === Language.ENGLISH ? "Herbal Builder" : "Peracik Herbal"} icon={Leaf} activeClass="bg-emerald-500 shadow-emerald-900/60" />
+           <SidebarTab id="dashboard" label={appLanguage === Language.ENGLISH ? "Dashboard" : "Dasbor"} icon={BarChart3} activeClass="bg-blue-600 shadow-blue-900/60" />
            <SidebarTab id="archive" label={appLanguage === Language.ENGLISH ? "Patient Archive" : "Arsip Pasien"} icon={Archive} activeClass="bg-slate-700 shadow-slate-950" />
         </nav>
         <div className="p-6 pb-24 md:pb-6 border-t border-slate-800">
@@ -198,7 +189,6 @@ const App: React.FC = () => {
                       <DiagnosisCard 
                         diagnosis={msg.tcmResult} 
                         isPregnant={false} 
-                        onShowVisualizer={() => setIsVisualizerOpen(true)} 
                         patientContext={lastPatientForm} 
                       />
                     )}
@@ -223,13 +213,8 @@ const App: React.FC = () => {
               analysis={cdssResults} 
               onAnalyzeRequest={() => setIsFormOpen(true)} 
               patientContext={lastPatientForm} 
-              initialSyndromeId={selectedAtlasId}
             />
           )}
-          {activePanel === 'atlas' && (
-            <SyndromeAtlasWindow onSelectSyndrome={handleAtlasSelect} />
-          )}
-          {activePanel === 'wuxing' && <WuXingMasterPanel />}
           {activePanel === 'archive' && (
             <PatientArchivePanel 
               onLoadPatient={(p) => { 
@@ -239,6 +224,8 @@ const App: React.FC = () => {
               }} 
             />
           )}
+          {activePanel === 'dashboard' && <DashboardPanel />}
+          {activePanel === 'herbal' && <HerbalFormulaBuilder patientContext={lastPatientForm} />}
         </main>
 
         {activePanel === 'chat' && (

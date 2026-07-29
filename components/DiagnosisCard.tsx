@@ -13,11 +13,10 @@ import { jsPDF } from 'jspdf';
 interface Props {
   diagnosis?: TcmDiagnosisResult | null;
   isPregnant: boolean;
-  onShowVisualizer: (element?: string) => void;
   patientContext?: any;
 }
 
-const DiagnosisCard: React.FC<Props> = ({ diagnosis, isPregnant, onShowVisualizer, patientContext }) => {
+const DiagnosisCard: React.FC<Props> = ({ diagnosis, isPregnant, patientContext }) => {
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
