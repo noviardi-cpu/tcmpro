@@ -2,6 +2,8 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { Language, ScoredSyndrome } from '../types';
 
+import { getActiveApiKey } from './apiKeyManager';
+
 const getSystemInstruction = (language: Language, cdssAnalysis?: ScoredSyndrome[]) => {
   const topSyndrome = cdssAnalysis && cdssAnalysis.length > 0 ? cdssAnalysis[0].syndrome : null;
   const tpContext = topSyndrome?.treatment_principle?.length ? `\nPRINSIP TERAPI DARI CDSS: ${topSyndrome.treatment_principle.join(', ')}` : '';
@@ -45,7 +47,7 @@ export const sendMessageToGeminiStream = async (
   onChunk?: (text: string) => void
 ) => {
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = new GoogleGenAI({ apiKey: getActiveApiKey() });
     const response = await ai.models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: [{ role: 'user', parts: [{ text: message }] }],

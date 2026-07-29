@@ -59,14 +59,21 @@ const DiagnosisCard: React.FC<Props> = ({ diagnosis, isPregnant, patientContext 
     setIsExporting(true);
     try {
       const el = cardRef.current;
+      const originalStyle = el.style.cssText;
+      el.style.width = `${el.scrollWidth}px`;
+      el.style.height = `${el.scrollHeight}px`;
+      el.style.maxWidth = 'none';
+
       const canvas = await html2canvas(el, { 
         scale: 2, 
         useCORS: true, 
         backgroundColor: '#020617',
         logging: false,
-        windowWidth: el.scrollWidth,
-        windowHeight: el.scrollHeight
+        width: el.scrollWidth,
+        height: el.scrollHeight
       });
+      
+      el.style.cssText = originalStyle;
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a4');
       const imgProps = pdf.getImageProperties(imgData);

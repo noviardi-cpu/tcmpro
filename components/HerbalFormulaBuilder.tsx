@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Activity, Plus, Search, Trash2, ShieldAlert, Sparkles, AlertCircle, Leaf, Printer } from 'lucide-react';
 import { GoogleGenAI } from '@google/genai';
 import { jsPDF } from 'jspdf';
+import { getActiveApiKey } from '../services/apiKeyManager';
 
 interface FormulaItem {
   id: string;
@@ -51,7 +52,7 @@ Patient Context:
 - Medical History: ${patientContext.medicalHistory}
 ` : 'No patient context provided.';
 
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+      const ai = new GoogleGenAI({ apiKey: getActiveApiKey() });
       const prompt = `You are a TCM Master Herbalist. Analyze this custom herbal formula:
 ${items.map(i => `- ${i.name}: ${i.dosage}g per dose`).join('\n')}
 Doses per day: ${dosesPerDay}

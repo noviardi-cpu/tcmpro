@@ -61,13 +61,20 @@ ${diagnosis.lifestyleAdvice}`;
     setIsGenerating(true);
     try {
       const el = receiptRef.current;
+      const originalStyle = el.style.cssText;
+      el.style.width = `${el.scrollWidth}px`;
+      el.style.height = `${el.scrollHeight}px`;
+      el.style.maxWidth = 'none';
+
       const canvas = await html2canvas(el, { 
         scale: 3, 
         useCORS: true, 
         backgroundColor: '#ffffff',
-        windowWidth: el.scrollWidth,
-        windowHeight: el.scrollHeight
+        width: el.scrollWidth,
+        height: el.scrollHeight
       });
+      
+      el.style.cssText = originalStyle;
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a5');
       pdf.addImage(imgData, 'PNG', 0, 0, 148, 210);

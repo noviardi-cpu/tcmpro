@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Activity, MessageSquare, Stethoscope, Archive, Compass, GraduationCap, Shield, LogOut, ClipboardList, Loader2, Menu, X, Globe, User, LayoutGrid, BarChart3, Leaf } from 'lucide-react';
+import { Send, Activity, MessageSquare, Stethoscope, Archive, Compass, GraduationCap, Shield, LogOut, ClipboardList, Loader2, Menu, X, Globe, User, LayoutGrid, BarChart3, Leaf, Settings } from 'lucide-react';
 import { Language, ChatMessage, ScoredSyndrome, UserAccount, TcmDiagnosisResult } from './types';
 import { sendMessageToGeminiStream } from './services/geminiService';
 import { analyzePatient } from './services/tcmLogic';
@@ -14,6 +14,7 @@ import UkomPracticePanel from './components/UkomPracticePanel';
 import PatientArchivePanel from './components/PatientArchivePanel';
 import DashboardPanel from './components/DashboardPanel';
 import HerbalFormulaBuilder from './components/HerbalFormulaBuilder';
+import SettingsModal from './components/SettingsModal';
 
 const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
@@ -31,6 +32,7 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [cdssResults, setCdssResults] = useState<ScoredSyndrome[]>([]);
   const [lastPatientForm, setLastPatientForm] = useState<any>(null);
   
@@ -162,6 +164,12 @@ const App: React.FC = () => {
            
            <div className="flex items-center gap-4">
               <button 
+                onClick={() => setIsSettingsOpen(true)}
+                className="flex items-center justify-center p-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl border border-slate-700 transition-colors"
+              >
+                <Settings className="w-5 h-5 text-slate-400" />
+              </button>
+              <button 
                 onClick={toggleLanguage}
                 className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl border border-slate-700 transition-all active:scale-95 group shadow-lg"
               >
@@ -177,6 +185,7 @@ const App: React.FC = () => {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 md:p-8 scrollbar-hide bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.05),transparent)]">
+          <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} language={appLanguage} />
           {activePanel === 'chat' && (
             <div className="max-w-4xl mx-auto space-y-6 pb-20">
               {messages.map(msg => (
