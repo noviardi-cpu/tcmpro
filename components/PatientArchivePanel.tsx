@@ -101,6 +101,56 @@ const PatientArchivePanel: React.FC<Props> = ({ onLoadPatient }) => {
     document.body.removeChild(link);
   };
 
+  const exportPatientHistoryCSV = () => {
+    if (!selectedPatient || allVisits.length === 0) return;
+
+    const headers = [
+      "Tanggal",
+      "Keluhan Utama",
+      "Diagnosis Medis",
+      "ICD-10",
+      "Sindrom TCM",
+      "Prinsip Terapi",
+      "Resep Klasik",
+      "Gejala",
+      "Lidah",
+      "Nadi"
+    ];
+
+    const rows = allVisits.map(v => {
+      const tongueStr = `Body: ${v.tongue.body_color}, Coat: ${v.tongue.coating_color} ${v.tongue.coating_quality}`;
+      const pulseStr = (v.pulse.qualities || []).join(', ');
+      const symptomsStr = (v.selectedSymptoms || []).join(', ');
+
+      return [
+        new Date(v.timestamp).toLocaleDateString(),
+        `"${(v.complaint || '').replace(/"/g, '""')}"`,
+        `"${(v.biomedicalDiagnosis || '').replace(/"/g, '""')}"`,
+        v.icd10 || '-',
+        v.diagnosis?.patternId || '-',
+        `"${(v.diagnosis?.treatment_principle || []).join(', ').replace(/"/g, '""')}"`,
+        `"${(v.diagnosis?.classical_prescription || '').replace(/"/g, '""')}"`,
+        `"${symptomsStr.replace(/"/g, '""')}"`,
+        `"${tongueStr.replace(/"/g, '""')}"`,
+        `"${pulseStr.replace(/"/g, '""')}"`
+      ];
+    });
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(r => r.join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Riwayat_Pasien_${selectedPatient.patientName.replace(/\s+/g, '_')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   // --- HISTORICAL ANALYSIS LOGIC ---
   const allVisits = useMemo(() => {
     if (!selectedPatient) return [];
@@ -234,6 +284,7 @@ const PatientArchivePanel: React.FC<Props> = ({ onLoadPatient }) => {
                       <div className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
                          {allVisits.length} Visits
                       </div>
+                      <button onClick={exportPatientHistoryCSV} className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors border border-slate-700 ml-2"><Download className="w-3 h-3" /> Export History</button>
                     </div>
                     <div className="flex flex-wrap gap-4 mt-2 text-sm text-slate-400">
                        <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {new Date(selectedPatient.timestamp).toLocaleString()}</span>
