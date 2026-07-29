@@ -60,7 +60,14 @@ ${diagnosis.lifestyleAdvice}`;
     if (!receiptRef.current) return;
     setIsGenerating(true);
     try {
-      const canvas = await html2canvas(receiptRef.current, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+      const el = receiptRef.current;
+      const canvas = await html2canvas(el, { 
+        scale: 3, 
+        useCORS: true, 
+        backgroundColor: '#ffffff',
+        windowWidth: el.scrollWidth,
+        windowHeight: el.scrollHeight
+      });
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a5');
       pdf.addImage(imgData, 'PNG', 0, 0, 148, 210);

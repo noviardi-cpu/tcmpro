@@ -126,7 +126,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="flex h-[100dvh] bg-slate-950 text-slate-100 overflow-hidden font-sans">
+    <div className="flex h-full bg-slate-950 text-slate-100 overflow-hidden font-sans">
       <PatientFormModal isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} onSubmit={handleFormSubmit} />
 
       {/* Sidebar */}
